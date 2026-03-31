@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ABSLI CEO Dashboard — Filters + layout (Qlik Sense mashup)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --absli-yellow: #ffca00;
+      --absli-crimson: #d01645;
+      --absli-burgundy: #630a04;
+      --surface: #ffffff;
+      --surface-2: #f7f5f2;
+      --page-bg: #e8e6e3;
+      --text: #1a1a1a;
+      --muted: #5c5c5c;
+      --border: #d4cfc8;
+      --up: #0f6d38;
+      --down: #b71c1c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: "Source Sans 3", system-ui, sans-serif; font-size: 13px; color: var(--text); background: var(--page-bg); -webkit-font-smoothing: antialiased; }
+
+    .hdr { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .hdr__inner { max-width: 1480px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hdr img { height: 38px; max-width: 200px; }
+    .hdr__title { border-left: 1px solid var(--border); padding-left: 14px; }
+    .hdr__title h1 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--absli-burgundy); }
+    .hdr__title p { margin: 2px 0 0; font-size: 0.72rem; color: var(--muted); }
+    .hdr__accent { height: 3px; background: linear-gradient(90deg, var(--absli-yellow) 0%, var(--absli-yellow) 30%, var(--absli-crimson) 30%, var(--absli-crimson) 100%); }
+
+    /* Filters + layout — one row */
+    .filter-bar {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .filter-bar__inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter-bar__grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 16px;
+    }
+    .fld { display: flex; flex-direction: column; gap: 3px; }
+    .fld label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .fld input[type="date"],
+    .fld select {
+      height: 34px;
+      min-width: 130px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .fld select:focus,
+    .fld input:focus {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 1px;
+    }
+    .fld--layout select {
+      min-width: 220px;
+      font-weight: 600;
+      border-color: var(--absli-burgundy);
+    }
+    .filter-bar__pill {
+      height: 34px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .filter-bar__pill strong { color: var(--text); }
+
+    .layout-panel { display: none; }
+    .layout-panel.is-active { display: block; }
+
+    .wrap { max-width: 1480px; margin: 0 auto; padding: 12px 16px 24px; }
+    .q-object-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+
+    .num { font-variant-numeric: tabular-nums; text-align: right; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .tbl th, .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .tbl th { text-align: left; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--surface-2); }
+    .tbl th.num, .tbl td.num { text-align: right; }
+    .tbl .up { color: var(--up); font-weight: 600; }
+    .tbl .down { color: var(--down); font-weight: 600; }
+
+    #global-tip {
+      position: fixed; z-index: 10000; max-width: 260px; padding: 8px 10px;
+      background: #1a1a1a; color: #fff; font-size: 11px; line-height: 1.4; border-radius: 6px;
+      pointer-events: none; opacity: 0; transition: opacity 0.12s;
+    }
+    #global-tip.is-on { opacity: 1; }
+
+    .foot-note { margin-top: 16px; padding: 10px 12px; background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; font-size: 0.68rem; color: var(--muted); line-height: 1.45; }
+
+    /* Option 1 */
+    .opt1 .kpi-row { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 1000px) { .opt1 .kpi-row { grid-template-columns: 1fr 1fr; } }
+    .opt1 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; border-left: 3px solid var(--absli-crimson); }
+    .opt1 .kpi--wide { border-left-color: var(--absli-yellow); }
+    .opt1 .kpi small { display: block; font-size: 0.6rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .opt1 .kpi strong { font-size: 1.1rem; }
+    .opt1 .grid3 { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 10px; }
+    @media (max-width: 1100px) { .opt1 .grid3 { grid-template-columns: 1fr; } }
+    .opt1 .box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .opt1 .box h3 { margin: 0 0 8px; font-size: 0.85rem; color: var(--absli-burgundy); }
+    .opt1 .hbar { display: flex; flex-direction: column; gap: 5px; }
+    .opt1 .hbar__row { display: grid; grid-template-columns: 1fr 2fr 40px 44px; gap: 6px; align-items: center; font-size: 0.76rem; }
+    .opt1 .hbar__track { height: 8px; background: #ece9e4; border-radius: 99px; overflow: hidden; }
+    .opt1 .hbar__fill { height: 100%; background: linear-gradient(90deg, var(--absli-burgundy), var(--absli-crimson)); border-radius: 99px; }
+    .opt1 .split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 900px) { .opt1 .split2 { grid-template-columns: 1fr; } }
+
+    /* Option 2 */
+    .opt2 .kpi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .opt2 .kpi-card { background: var(--surface); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 20px rgba(99, 10, 4, 0.08); border: 1px solid rgba(208, 22, 69, 0.15); }
+    .opt2 .kpi-card--hero { grid-column: span 2; background: linear-gradient(145deg, #fff 0%, #fff9e6 100%); border: 2px solid var(--absli-yellow); }
+    @media (max-width: 600px) { .opt2 .kpi-card--hero { grid-column: span 1; } }
+    .opt2 .kpi-card small { color: var(--muted); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .opt2 .kpi-card .val { font-size: 1.35rem; font-weight: 700; margin-top: 6px; color: var(--absli-burgundy); }
+    .opt2 .row2 { display: grid; grid-template-columns: 320px 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1000px) { .opt2 .row2 { grid-template-columns: 1fr; } }
+    .opt2 .pie-wrap { background: var(--surface); border-radius: 14px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); text-align: center; }
+    .opt2 .pie-wrap h3 { margin: 0 0 10px; font-size: 0.9rem; color: var(--absli-burgundy); }
+    .opt2 .pie-legend { font-size: 0.72rem; text-align: left; margin-top: 12px; }
+    .opt2 .pie-legend div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .opt2 .pie-donut {
+      width: 180px; height: 180px; margin: 0 auto; border-radius: 50%;
+      background: conic-gradient(
+        var(--absli-burgundy) 0deg 122.4deg,
+        var(--absli-crimson) 122.4deg 212.4deg,
+        #8b1538 212.4deg 288deg,
+        var(--absli-yellow) 288deg 331.2deg,
+        #a89000 331.2deg 360deg
+      );
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+    }
+    .opt2 .pie-donut__hole {
+      width: 88px; height: 88px; border-radius: 50%; background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: var(--absli-burgundy); text-align: center; line-height: 1.2;
+    }
+    .opt2 .line-panel { background: var(--surface); border-radius: 14px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+    .opt2 .line-panel h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--absli-burgundy); }
+    .opt2 .table-card { background: var(--surface); border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); margin-top: 14px; }
+    .opt2 .table-card h3 { margin: 0 0 8px; font-size: 0.85rem; color: var(--absli-burgundy); }
+    .opt2 .tbl.zebra tbody tr:nth-child(even) { background: #faf8f5; }
+
+    /* Option 3 */
+    .opt3 { font-size: 12px; }
+    .opt3 .board { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+    .opt3 .kpi-mini { grid-column: span 2; background: var(--surface); border: 1px solid var(--border); padding: 8px 10px; border-top: 2px solid var(--absli-crimson); }
+    .opt3 .kpi-mini.wide { grid-column: span 4; border-top-color: var(--absli-yellow); }
+    @media (max-width: 1100px) { .opt3 .kpi-mini { grid-column: span 4; } .opt3 .kpi-mini.wide { grid-column: span 8; } }
+    @media (max-width: 600px) { .opt3 .kpi-mini, .opt3 .kpi-mini.wide { grid-column: span 12; } }
+    .opt3 .kpi-mini .l { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; }
+    .opt3 .kpi-mini .v { font-weight: 700; font-size: 1rem; margin-top: 2px; }
+    .opt3 .vbar-panel { grid-column: span 5; background: var(--surface); border: 1px solid var(--border); padding: 10px; }
+    .opt3 .vbar-panel h3 { margin: 0 0 10px; font-size: 0.8rem; color: var(--absli-burgundy); }
+    .opt3 .vbars { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; height: 140px; padding: 0 4px; border-bottom: 2px solid var(--border); }
+    .opt3 .vbar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+    .opt3 .vbar__fill { width: 100%; max-width: 48px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--absli-crimson), var(--absli-burgundy)); }
+    .opt3 .vbar__pct { font-size: 0.65rem; font-weight: 700; margin-top: 4px; color: var(--muted); }
+    .opt3 .vbar__name { font-size: 0.58rem; text-align: center; color: var(--muted); margin-top: 4px; max-width: 64px; }
+    .opt3 .tbl-panel { grid-column: span 7; background: var(--surface); border: 1px solid var(--border); padding: 10px; }
+    .opt3 .tbl-panel h3 { margin: 0 0 8px; font-size: 0.8rem; color: var(--absli-burgundy); }
+    .opt3 .tbl.tight th, .opt3 .tbl.tight td { padding: 4px 6px; }
+    .opt3 .combo-panel { grid-column: span 12; background: var(--surface); border: 1px solid var(--border); padding: 10px; }
+    .opt3 .combo-panel h3 { margin: 0 0 6px; font-size: 0.8rem; color: var(--absli-burgundy); }
+    .opt3 .split-dense { grid-column: span 12; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    @media (max-width: 800px) { .opt3 .split-dense { grid-template-columns: 1fr; } }
+    .opt3 .mini-box { background: var(--surface); border: 1px solid var(--border); padding: 8px; }
+    .opt3 .mini-box h4 { margin: 0 0 6px; font-size: 0.72rem; color: var(--absli-burgundy); }
+  </style>
+</head>
+<body>
+  <div id="global-tip" role="tooltip" aria-hidden="true"></div>
+
+  <header class="hdr">
+    <div class="hdr__inner">
+      <img src="logo.webp" alt="Aditya Birla Sun Life Insurance" />
+      <div class="hdr__title">
+        <h1>CEO executive dashboard</h1>
+        <p>Filters drive all KPIs &amp; tables · Layout dropdown switches design</p>
+      </div>
+    </div>
+    <div class="hdr__accent" aria-hidden="true"></div>
+  </header>
+
+  <div class="filter-bar">
+    <div class="filter-bar__inner">
+      <div class="filter-bar__grid" role="group" aria-label="Dashboard filters">
+        <div class="fld">
+          <label for="f-asof">As of</label>
+          <input id="f-asof" type="date" value="2026-03-27" />
+        </div>
+        <div class="fld">
+          <label for="f-channel">Channel</label>
+          <select id="f-channel">
+            <option value="All" selected>All</option>
+            <option value="Agency">Agency</option>
+            <option value="Banca">Banca</option>
+            <option value="Direct">Direct</option>
+            <option value="Brokers">Brokers</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="f-region">State</label>
+          <select id="f-region" title="All India or one state">
+            <option value="Pan India" selected>Pan India</option>
+            <option value="Andhra Pradesh">Andhra Pradesh</option>
+            <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+            <option value="Assam">Assam</option>
+            <option value="Bihar">Bihar</option>
+            <option value="Chhattisgarh">Chhattisgarh</option>
+            <option value="Goa">Goa</option>
+            <option value="Gujarat">Gujarat</option>
+            <option value="Haryana">Haryana</option>
+            <option value="Himachal Pradesh">Himachal Pradesh</option>
+            <option value="Jharkhand">Jharkhand</option>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Kerala">Kerala</option>
+            <option value="Madhya Pradesh">Madhya Pradesh</option>
+            <option value="Maharashtra">Maharashtra</option>
+            <option value="Manipur">Manipur</option>
+            <option value="Meghalaya">Meghalaya</option>
+            <option value="Mizoram">Mizoram</option>
+            <option value="Nagaland">Nagaland</option>
+            <option value="Odisha">Odisha</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Rajasthan">Rajasthan</option>
+            <option value="Sikkim">Sikkim</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Tripura">Tripura</option>
+            <option value="Uttar Pradesh">Uttar Pradesh</option>
+            <option value="Uttarakhand">Uttarakhand</option>
+            <option value="West Bengal">West Bengal</option>
+          </select>
+        </div>
+        <div class="fld">
+          <label for="f-scenario">Scenario</label>
+          <select id="f-scenario" title="Planning scenario (dummy)">
+            <option value="Base" selected>Base</option>
+            <option value="Stretch">Stretch (+5%)</option>
+            <option value="Conservative">Conservative (−8%)</option>
+          </select>
+        </div>
+        <div class="fld fld--layout">
+          <label for="f-layout">Dashboard layout</label>
+          <select id="f-layout" aria-label="Design option">
+            <option value="1" selected>Option 1 — Grid &amp; combo</option>
+            <option value="2">Option 2 — Cards &amp; pie</option>
+            <option value="3">Option 3 — Dense columns</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-bar__pill">
+        <span>Context</span>
+        <strong id="filter-context-label">All · Pan India · Base</strong>
+      </div>
+      <div class="filter-bar__pill">
+        <span>Updated</span>
+        <strong id="filter-updated">27 Mar 2026, 09:00 IST</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION 1 -->
+  <section id="panel1" class="layout-panel is-active opt1" data-layout-panel="1">
+    <div class="wrap">
+      <p class="q-object-label">KPI objects · values follow filters</p>
+      <div class="kpi-row">
+        <div class="kpi kpi--wide" data-tip="">
+          <small>FYP · Login · Issuance</small>
+          <strong data-bind="funnelShort"></strong>
+          <div style="margin-top:6px;font-size:0.72rem;color:var(--muted);">Conv. <span data-bind="convPct"></span> · vs Feb <span style="color:var(--up);font-weight:600;" data-bind="momVsFeb"></span> · WIP <span data-bind="wip"></span></div>
+        </div>
+        <div class="kpi" data-tip=""><small>NOPs</small><strong data-bind="nop"></strong><div style="font-size:0.7rem;color:var(--up);">▲ <span data-bind="nopMom"></span></div></div>
+        <div class="kpi"><small>ATS</small><strong data-bind="ats"></strong></div>
+        <div class="kpi"><small>Net VNB%</small><strong data-bind="vnb"></strong></div>
+        <div class="kpi"><small>Expense gap%</small><strong data-bind="expGap"></strong></div>
+      </div>
+
+      <div class="grid3">
+        <div class="box">
+          <h3>Product mix — Bar chart (horizontal)</h3>
+          <div class="hbar" id="opt1-mix"></div>
+          <span style="font-size:0.65rem;color:var(--muted);">% NOP · FYP ₹ Cr</span>
+        </div>
+        <div class="box">
+          <h3>Top sellers — Straight table</h3>
+          <table class="tbl"><thead><tr><th>RM / Unit</th><th>Ch.</th><th class="num">FYP ₹L</th><th class="num">NOP</th></tr></thead>
+            <tbody id="opt1-sellers"></tbody>
+          </table>
+        </div>
+        <div class="box">
+          <h3>Growth — Combo chart (bar + line)</h3>
+          <div id="opt1-combo"></div>
+          <span style="font-size:0.65rem;color:var(--muted);">FYP ₹ Cr bars · NOP index line (scaled to filters)</span>
+        </div>
+      </div>
+      <div class="split2">
+        <div class="box"><h3>MoM — Straight table</h3>
+          <table class="tbl"><thead><tr><th>Period</th><th class="num">FYP Cr</th><th class="num">MoM</th><th class="num">%Achv</th></tr></thead>
+            <tbody id="opt1-mom"></tbody>
+          </table>
+        </div>
+        <div class="box"><h3>YoY — Straight table</h3>
+          <table class="tbl"><thead><tr><th>Scope</th><th class="num">FYP Cr</th><th class="num">YoY</th><th class="num">%Achv</th></tr></thead>
+            <tbody id="opt1-yoy"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTION 2 -->
+  <section id="panel2" class="layout-panel opt2" data-layout-panel="2" hidden style="display:none">
+    <div class="wrap">
+      <p class="q-object-label">KPI · larger tiles</p>
+      <div class="kpi-cards">
+        <div class="kpi-card kpi-card--hero">
+          <small>FYP · Login · Issuance</small>
+          <div class="val" data-bind="funnelShort"></div>
+          <p style="margin:8px 0 0;font-size:0.78rem;color:var(--muted);">Conv. <span data-bind="convPct"></span> · <span style="color:var(--up);font-weight:600;" data-bind="momVsFeb"></span> vs Feb</p>
+        </div>
+        <div class="kpi-card"><small>NOPs</small><div class="val" data-bind="nop"></div><p style="margin:4px 0 0;font-size:0.75rem;color:var(--up);">▲ <span data-bind="nopMom"></span></p></div>
+        <div class="kpi-card"><small>ATS</small><div class="val" data-bind="ats"></div></div>
+        <div class="kpi-card"><small>Net VNB%</small><div class="val" data-bind="vnb"></div></div>
+        <div class="kpi-card"><small>Expense gap%</small><div class="val" data-bind="expGap"></div></div>
+      </div>
+      <div class="row2">
+        <div class="pie-wrap">
+          <h3>Product mix — Pie chart</h3>
+          <div class="pie-donut"><div class="pie-donut__hole">NOP<br/>100%</div></div>
+          <div class="pie-legend" id="opt2-legend"></div>
+        </div>
+        <div class="line-panel">
+          <h3>Trend — Line chart (FYP ₹ Cr + NOP index)</h3>
+          <div id="opt2-line"></div>
+          <p style="font-size:0.7rem;color:var(--muted);margin:6px 0 0;">Solid = FYP · Dashed = NOP index</p>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>Top sellers — Straight table</h3>
+        <table class="tbl zebra"><thead><tr><th>RM / Unit</th><th>Channel</th><th class="num">FYP ₹L</th><th class="num">NOP</th></tr></thead>
+          <tbody id="opt2-sellers"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTION 3 -->
+  <section id="panel3" class="layout-panel opt3" data-layout-panel="3" hidden style="display:none">
+    <div class="wrap">
+      <div class="board">
+        <div class="kpi-mini wide"><span class="l">FYP · Login · Issuance</span><div class="v" data-bind="funnelShort"></div></div>
+        <div class="kpi-mini"><span class="l">NOPs</span><div class="v" data-bind="nop"></div></div>
+        <div class="kpi-mini"><span class="l">ATS</span><div class="v" data-bind="ats"></div></div>
+        <div class="kpi-mini"><span class="l">VNB%</span><div class="v" data-bind="vnb"></div></div>
+        <div class="kpi-mini"><span class="l">Exp gap%</span><div class="v" data-bind="expGap"></div></div>
+        <div class="vbar-panel">
+          <h3>Product mix — Bar chart (vertical)</h3>
+          <div class="vbars" id="opt3-vbars"></div>
+          <p style="font-size:0.62rem;color:var(--muted);margin:6px 0 0;">Heights ∝ NOP share · FYP total <span data-bind="fypCr"></span> Cr</p>
+        </div>
+        <div class="tbl-panel">
+          <h3>Top sellers — Straight table</h3>
+          <table class="tbl tight"><thead><tr><th>RM</th><th>Ch</th><th class="num">FYP</th><th class="num">NOP</th></tr></thead>
+            <tbody id="opt3-sellers"></tbody>
+          </table>
+        </div>
+        <div class="combo-panel">
+          <h3>Combo chart — FYP bars + NOP line</h3>
+          <div id="opt3-combo"></div>
+        </div>
+        <div class="split-dense">
+          <div class="mini-box"><h4>MoM</h4>
+            <table class="tbl tight"><thead><tr><th class="num">FYP Cr</th><th class="num">MoM</th></tr></thead><tbody id="opt3-mom"></tbody></table>
+          </div>
+          <div class="mini-box"><h4>YoY</h4>
+            <table class="tbl tight"><thead><tr><th class="num">FYP Cr</th><th class="num">YoY</th></tr></thead><tbody id="opt3-yoy"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <p class="foot-note">
+      <strong>Qlik Sense:</strong> Bind these controls to selections / variables; one data model updates every object on the sheet.
+      Chart families: <a href="https://help.qlik.com/en-US/qlikview/September2025/Subsystems/Client/Content/QV_QlikView/Chart_types.htm" style="color:var(--absli-burgundy);">Bar, Line, Combo, Pie, Straight table, KPI</a>.
+      Brand colours unchanged: <code>#630A04</code> <code>#D01645</code> <code>#FFCA00</code>.
+    </p>
+  </div>
+
+  <script>
+(function () {
+  var CHANNEL = { All: 1, Agency: 1.04, Banca: 0.96, Direct: 1.02, Brokers: 0.94 };
+  var SCENARIO = { Base: 1, Stretch: 1.05, Conservative: 0.92 };
+
+  function stateMultiplier(stateName) {
+    if (!stateName || stateName === 'Pan India') return 1;
+    var h = 5381;
+    for (var i = 0; i < stateName.length; i++) {
+      h = ((h << 5) + h + stateName.charCodeAt(i)) | 0;
+    }
+    h = Math.abs(h);
+    return 0.88 + (h % 25) / 100;
+  }
+
+  var BASE = {
+    fypCr: 138.6,
+    nop: 4128,
+    login: 18420,
+    issuance: 9265,
+    wip: 624,
+    vnb: 17.9,
+    expGap: -0.9,
+    nopMomPct: 2.4,
+    momVsFebPct: 8.5,
+    mix: [
+      { key: 'Savings', pct: 34, fyp: 55.4, w: 100 },
+      { key: 'ULIP', pct: 25, fyp: 44.3, w: 74 },
+      { key: 'Term', pct: 21, fyp: 16.6, w: 62 },
+      { key: 'Pension', pct: 12, fyp: 13.9, w: 35 },
+      { key: 'Group', pct: 8, fyp: 8.4, w: 24 }
+    ],
+    sellers: [
+      { rm: 'Mehta · Mumbai', ch: 'Agy', fyp: 412, nop: 186 },
+      { rm: 'Sharma · NCR', ch: 'Bca', fyp: 385, nop: 172 },
+      { rm: 'Iyer · BLR', ch: 'Agy', fyp: 361, nop: 165 },
+      { rm: 'Patel · AMD', ch: 'Dir', fyp: 334, nop: 158 },
+      { rm: 'Ghosh · CCU', ch: 'Brk', fyp: 318, nop: 149 }
+    ],
+    monthlyFyp: [118.2, 124.8, 125.8, 129.1, 127.8, 138.6],
+    monthlyNopIdx: [94, 96.5, 95, 100, 99, 102.9],
+    momRows: [
+      { period: 'Mar MTD', fyp: 138.6, mom: 8.5, achv: 88, up: true },
+      { period: 'Feb', fyp: 127.8, mom: -1.0, achv: 101, up: false },
+      { period: 'Jan', fyp: 129.1, mom: 2.6, achv: 97, up: true }
+    ],
+    yoyRows: [
+      { scope: 'FY26 YTD', fyp: 1428, yoy: 6.1, achv: 94 },
+      { scope: 'FY25', fyp: 1612, yoy: 4.4, achv: 103 }
+    ]
+  };
+
+  function getFilters() {
+    return {
+      asof: document.getElementById('f-asof').value,
+      channel: document.getElementById('f-channel').value,
+      region: document.getElementById('f-region').value,
+      scenario: document.getElementById('f-scenario').value,
+      layout: document.getElementById('f-layout').value
+    };
+  }
+
+  function dateMultiplier(iso) {
+    if (!iso) return 1;
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d.getTime())) return 1;
+    var day = d.getDate();
+    return 0.94 + (Math.min(day, 31) / 31) * 0.06;
+  }
+
+  function computeMetrics() {
+    var f = getFilters();
+    var m =
+      (CHANNEL[f.channel] != null ? CHANNEL[f.channel] : 1) *
+      stateMultiplier(f.region) *
+      (SCENARIO[f.scenario] != null ? SCENARIO[f.scenario] : 1) *
+      dateMultiplier(f.asof);
+    if (!isFinite(m) || m <= 0) m = 1;
+    var o = {
+      fypCr: BASE.fypCr * m,
+      nop: Math.max(100, Math.round(BASE.nop * m)),
+      login: Math.round(BASE.login * m),
+      issuance: Math.round(BASE.issuance * m),
+      wip: Math.max(0, Math.round(BASE.wip * m)),
+      vnb: Math.min(22, Math.max(14, +(BASE.vnb + (m - 1) * 1.2).toFixed(1))),
+      expGap: +(BASE.expGap * (2 - m)).toFixed(1),
+      nopMomPct: BASE.nopMomPct,
+      momVsFebPct: BASE.momVsFebPct,
+      m: m,
+      channel: f.channel,
+      region: f.region,
+      scenario: f.scenario
+    };
+    o.convPct = (100 * o.issuance / o.login).toFixed(1) + '%';
+    o.atsK = (o.fypCr * 1e7) / o.nop / 1000;
+    o.ats = '₹' + o.atsK.toFixed(2) + 'K';
+    o.funnelShort = '₹' + o.fypCr.toFixed(1) + 'Cr · ' + (o.login >= 10000 ? (o.login / 1000).toFixed(1) + 'K' : String(o.login)) + ' · ' + (o.issuance >= 10000 ? (o.issuance / 1000).toFixed(2) + 'K' : String(o.issuance));
+    o.momVsFeb = '+' + o.momVsFebPct.toFixed(1) + '%';
+    o.nopMom = o.nopMomPct.toFixed(1) + '%';
+    o.vnbStr = o.vnb + '%';
+    o.expGapStr = (o.expGap > 0 ? '+' : '') + o.expGap + '%';
+
+    o.mix = BASE.mix.map(function (row) {
+      return {
+        key: row.key,
+        pct: row.pct,
+        fyp: +(row.fyp * m).toFixed(1),
+        w: row.w
+      };
+    });
+    o.sellers = BASE.sellers.map(function (row) {
+      return {
+        rm: row.rm,
+        ch: row.ch,
+        fyp: Math.max(1, Math.round(row.fyp * m)),
+        nop: Math.max(1, Math.round(row.nop * m))
+      };
+    });
+    o.monthlyFyp = BASE.monthlyFyp.map(function (v) { return v * m; });
+    o.monthlyNopIdx = BASE.monthlyNopIdx.slice();
+    o.momRows = BASE.momRows.map(function (r) {
+      return {
+        period: r.period,
+        fyp: +(r.fyp * m).toFixed(2),
+        mom: r.mom,
+        achv: r.achv,
+        up: r.up
+      };
+    });
+    o.yoyRows = BASE.yoyRows.map(function (r) {
+      return {
+        scope: r.scope,
+        fyp: Math.round(r.fyp * m),
+        yoy: r.yoy,
+        achv: r.achv
+      };
+    });
+    return o;
+  }
+
+  function fmtMom(v) {
+    var cls = v >= 0 ? 'up' : 'down';
+    var s = v >= 0 ? '+' + v.toFixed(1) + '%' : v.toFixed(1) + '%';
+    return '<td class="num ' + cls + '">' + s + '</td>';
+  }
+
+  function renderCharts(M) {
+    var maxF = 140;
+    var minF = 110;
+    var bh = function (v) { return ((v - minF) / (maxF - minF)) * 88; };
+    var y0 = 128;
+    var xs = [52, 112, 172, 232, 292, 352];
+    var wf = 44;
+
+    var bars = M.monthlyFyp.map(function (v, i) {
+      var h = bh(v);
+      var y = y0 - h;
+      return '<rect x="' + xs[i] + '" y="' + y.toFixed(2) + '" width="' + wf + '" height="' + h.toFixed(2) + '" fill="url(#g1)" rx="3"/>';
+    }).join('');
+
+    var idxY = function (idx) { return y0 - (idx - 90) * 4.4; };
+    var cx = [74, 134, 194, 254, 314, 374];
+    var pts = M.monthlyNopIdx.map(function (idx, i) { return cx[i] + ',' + idxY(idx).toFixed(2); }).join(' ');
+    var comboInner =
+      '<svg viewBox="0 0 600 176" width="100%" height="176" aria-label="Combo chart">' +
+      '<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#630a04"/><stop offset="100%" stop-color="#d01645"/></linearGradient></defs>' +
+      '<rect x="36" y="10" width="528" height="118" fill="#f3f1ee" rx="6"/>' +
+      '<line x1="36" y1="128" x2="564" y2="128" stroke="#ccc8c2"/>' +
+      '<g>' + bars + '</g>' +
+      '<polyline fill="none" stroke="#ffca00" stroke-width="2.5" points="' + pts + '"/>' +
+      '<g fill="#1a1a1a">' + cx.map(function (x, i) { return '<circle cx="' + x + '" cy="' + idxY(M.monthlyNopIdx[i]).toFixed(2) + '" r="3.5"/>'; }).join('') + '</g>' +
+      '<text x="58" y="152" font-size="10" fill="#5c5c5c">Oct</text><text x="118" y="152" font-size="10" fill="#5c5c5c">Nov</text>' +
+      '<text x="178" y="152" font-size="10" fill="#5c5c5c">Dec</text><text x="238" y="152" font-size="10" fill="#5c5c5c">Jan</text>' +
+      '<text x="298" y="152" font-size="10" fill="#5c5c5c">Feb</text><text x="352" y="152" font-size="10" fill="#5c5c5c">Mar*</text>' +
+      '</svg>';
+
+    document.getElementById('opt1-combo').innerHTML = comboInner;
+    document.getElementById('opt3-combo').innerHTML =
+      '<svg viewBox="0 0 500 120" width="100%" height="120"><rect x="10" y="10" width="480" height="85" fill="#faf9f7" stroke="#ddd" rx="2"/>' +
+      M.monthlyFyp.map(function (v, i) {
+        var x = 28 + i * 60;
+        var h = ((v - minF) / (maxF - minF)) * 63;
+        var y = 95 - h;
+        var fill = i === 5 ? '#d01645' : '#630a04';
+        return '<rect x="' + x + '" y="' + y.toFixed(0) + '" width="44" height="' + h.toFixed(0) + '" fill="' + fill + '"/>';
+      }).join('') +
+      '<polyline fill="none" stroke="#ffca00" stroke-width="2.5" points="' +
+      M.monthlyNopIdx.map(function (idx, i) { return (50 + i * 60) + ',' + (95 - (idx - 90) * 2.2).toFixed(0); }).join(' ') + '" />' +
+      '<text x="380" y="110" font-size="9" fill="#5c5c5c">O N D J F M*</text></svg>';
+
+    var lx = [40, 100, 160, 220, 280, 340];
+    var fypY = M.monthlyFyp.map(function (v) { return 130 - (v - minF) / (maxF - minF) * 55; });
+    var nopY = M.monthlyNopIdx.map(function (idx) { return 130 - (idx - 90) / 15 * 55; });
+    document.getElementById('opt2-line').innerHTML =
+      '<svg viewBox="0 0 420 160" width="100%" height="160">' +
+      '<line x1="20" y1="130" x2="400" y2="130" stroke="#ccc"/>' +
+      '<polyline fill="none" stroke="#630a04" stroke-width="3" points="' + lx.map(function (x, i) { return x + ',' + fypY[i].toFixed(1); }).join(' ') + '"/>' +
+      '<polyline fill="none" stroke="#ffca00" stroke-width="2" stroke-dasharray="6 4" points="' + lx.map(function (x, i) { return x + ',' + nopY[i].toFixed(1); }).join(' ') + '"/>' +
+      '<g fill="#d01645" font-size="9">' +
+      '<text x="28" y="148">Oct</text><text x="88" y="148">Nov</text><text x="148" y="148">Dec</text><text x="208" y="148">Jan</text><text x="268" y="148">Feb</text><text x="328" y="148">Mar</text>' +
+      '</g></svg>';
+  }
+
+  function renderMix(M) {
+    document.getElementById('opt1-mix').innerHTML = M.mix.map(function (row) {
+      return '<div class="hbar__row"><span>' + row.key + '</span><div class="hbar__track"><div class="hbar__fill" style="width:' + row.w + '%"></div></div><span>' + row.pct + '%</span><span class="num">' + row.fyp + '</span></div>';
+    }).join('');
+
+    document.getElementById('opt2-legend').innerHTML = M.mix.map(function (row) {
+      return '<div><span>' + row.key + '</span><span>' + row.pct + '% · ₹' + row.fyp + ' Cr</span></div>';
+    }).join('');
+
+    document.getElementById('opt3-vbars').innerHTML = M.mix.map(function (row) {
+      return '<div class="vbar"><div class="vbar__fill" style="height:' + row.w + '%"></div><span class="vbar__pct">' + row.pct + '%</span><span class="vbar__name">' + row.key.slice(0, 4) + '</span></div>';
+    }).join('');
+  }
+
+  function renderTables(M) {
+    function sellerRows(id, wide) {
+      document.getElementById(id).innerHTML = M.sellers.map(function (r) {
+        return '<tr><td>' + r.rm + '</td><td>' + r.ch + '</td><td class="num">' + r.fyp + '</td><td class="num">' + r.nop + '</td></tr>';
+      }).join('');
+    }
+    sellerRows('opt1-sellers');
+    sellerRows('opt2-sellers');
+    sellerRows('opt3-sellers');
+
+    document.getElementById('opt1-mom').innerHTML = M.momRows.map(function (r) {
+      return '<tr><td>' + r.period + '</td><td class="num">' + r.fyp.toFixed(2) + '</td>' + fmtMom(r.mom) + '<td class="num">' + r.achv + '%</td></tr>';
+    }).join('');
+
+    document.getElementById('opt1-yoy').innerHTML = M.yoyRows.map(function (r) {
+      return '<tr><td>' + r.scope + '</td><td class="num">' + r.fyp.toLocaleString('en-IN') + '</td><td class="num up">+' + r.yoy + '%</td><td class="num">' + r.achv + '%</td></tr>';
+    }).join('');
+
+    document.getElementById('opt3-mom').innerHTML = M.momRows.slice(0, 2).map(function (r) {
+      return '<tr><td class="num">' + r.fyp.toFixed(2) + '</td>' + fmtMom(r.mom) + '</tr>';
+    }).join('');
+
+    document.getElementById('opt3-yoy').innerHTML = M.yoyRows.map(function (r) {
+      return '<tr><td class="num">' + r.fyp.toLocaleString('en-IN') + '</td><td class="num up">+' + r.yoy + '%</td></tr>';
+    }).join('');
+  }
+
+  function bindScalars(M) {
+    document.querySelectorAll('[data-bind]').forEach(function (el) {
+      var k = el.getAttribute('data-bind');
+      var map = {
+        funnelShort: M.funnelShort,
+        convPct: M.convPct,
+        momVsFeb: M.momVsFeb,
+        wip: String(M.wip),
+        nop: M.nop.toLocaleString('en-IN'),
+        nopMom: M.nopMom,
+        ats: M.ats,
+        vnb: M.vnbStr,
+        expGap: M.expGapStr,
+        fypCr: M.fypCr.toFixed(2)
+      };
+      if (map[k] !== undefined) el.textContent = map[k];
+    });
+  }
+
+  function setContextPill(M) {
+    var f = getFilters();
+    document.getElementById('filter-context-label').textContent =
+      f.channel + ' · ' + f.region + ' · ' + f.scenario + ' · ×' + M.m.toFixed(3);
+    var d = f.asof ? new Date(f.asof + 'T12:00:00') : new Date();
+    document.getElementById('filter-updated').textContent =
+      d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ', 09:00 IST';
+  }
+
+  function showLayout(id) {
+    ['1', '2', '3'].forEach(function (k) {
+      var p = document.getElementById('panel' + k);
+      var on = k === id;
+      p.classList.toggle('is-active', on);
+      p.hidden = !on;
+      p.style.display = on ? 'block' : 'none';
+    });
+    document.getElementById('f-layout').value = id;
+  }
+
+  function refresh() {
+    var M = computeMetrics();
+    bindScalars(M);
+    renderMix(M);
+    renderTables(M);
+    renderCharts(M);
+    setContextPill(M);
+
+    document.querySelectorAll('.kpi--wide[data-tip], .kpi[data-tip]').forEach(function (el) {
+      el.setAttribute('data-tip', 'FYP ₹' + M.fypCr.toFixed(2) + ' Cr · NOP ' + M.nop + ' · ' + M.channel + ' · ' + M.region);
+    });
+  }
+
+  function bindTips() {
+    var tip = document.getElementById('global-tip');
+    document.body.addEventListener('mouseover', function (e) {
+      var el = e.target.closest('[data-tip]');
+      var text = el && el.getAttribute('data-tip');
+      if (!text) return;
+      tip.innerHTML = String(text).replace(/\n/g, '<br/>');
+      tip.classList.add('is-on');
+      tip.setAttribute('aria-hidden', 'false');
+    });
+    document.body.addEventListener('mousemove', function (e) {
+      if (!tip.classList.contains('is-on')) return;
+      tip.style.left = e.clientX + 12 + 'px';
+      tip.style.top = e.clientY + 12 + 'px';
+    });
+    document.body.addEventListener('mouseout', function (e) {
+      var leave = e.target.closest('[data-tip]');
+      if (!leave) return;
+      var to = e.relatedTarget;
+      if (to && leave.contains(to)) return;
+      tip.classList.remove('is-on');
+      tip.setAttribute('aria-hidden', 'true');
+    });
+  }
+
+  function wireFilters() {
+    var layoutEl = document.getElementById('f-layout');
+    if (layoutEl) {
+      layoutEl.addEventListener('change', function () {
+        showLayout(this.value);
+      });
+    }
+    function onFilterChange() {
+      try {
+        refresh();
+      } catch (err) {
+        console.error('Dashboard refresh failed:', err);
+      }
+    }
+    ['f-asof', 'f-channel', 'f-region', 'f-scenario'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', onFilterChange);
+      el.addEventListener('input', onFilterChange);
+    });
+  }
+
+  function init() {
+    bindTips();
+    wireFilters();
+    showLayout('1');
+    refresh();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+  </script>
+</body>
+</html>

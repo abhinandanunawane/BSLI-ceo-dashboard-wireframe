@@ -1,0 +1,71 @@
+// ABSLI CEO dashboard — dummy data for Qlik Sense Data load editor
+// Paste into script (after SET statements). Adjust paths if using Excel/CSV.
+// Brand colours in charts: #630A04, #D01645, #FFCA00 (theme JSON / master items)
+
+// --- Calendar (monthly FYP series aligned to mashup) ---
+MonthSeries:
+LOAD * INLINE [
+MonthKey, MonthLabel, FYP_Cr, NOP_Index
+202510, Oct, 118.20, 94
+202511, Nov, 124.80, 96.5
+202512, Dec, 125.80, 95
+202601, Jan, 129.10, 100
+202602, Feb, 127.80, 99
+202603, Mar, 138.60, 102.9
+];
+
+// --- Product mix (NOP % and FYP Cr — sums match MTD) ---
+ProductMix:
+LOAD * INLINE [
+Product, NOP_Count, NOP_Pct, FYP_Cr
+Savings, 1404, 0.34, 55.4
+ULIP, 1032, 0.25, 44.3
+Term, 867, 0.21, 16.6
+Pension, 495, 0.12, 13.9
+Group, 330, 0.08, 8.4
+];
+
+// --- Top sellers ---
+TopSellers:
+LOAD * INLINE [
+Rank, RM_Unit, Channel, FYP_Lakh, NOP
+1, Mehta · Mumbai, Agency, 412, 186
+2, Sharma · Delhi NCR, Banca, 385, 172
+3, Iyer · Bengaluru, Agency, 361, 165
+4, Patel · Ahmedabad, Direct, 334, 158
+5, Ghosh · Kolkata, Brokers, 318, 149
+];
+
+// --- KPI row (single row MTD) ---
+KPI_MTD:
+LOAD * INLINE [
+Metric, Value_Text, Value_Num, UOM
+FYP_Cr, 138.60, 138.60, Cr
+NOP, 4128, 4128, Count
+ATS_Rs, 335759, 335759, Rs
+Net_VNB_Pct, 0.179, 17.9, Pct
+Expense_Gap_Pct, -0.009, -0.9, Pct
+Login, 18420, 18420, Count
+Issuance, 9265, 9265, Count
+];
+
+// --- MoM / YoY tables (separate fact or use MonthSeries + bridge) ---
+MoM:
+LOAD * INLINE [
+Period, FYP_Cr, MoM_Pct
+Mar MTD, 138.60, 0.085
+Feb, 127.80, -0.01
+Jan, 129.10, 0.026
+];
+
+YoY:
+LOAD * INLINE [
+Scope, FYP_Cr, YoY_Pct, Achv_Pct
+FY26 YTD, 1428, 0.061, 0.94
+FY25, 1612, 0.044, 1.03
+];
+
+// Measures (examples for Master items):
+// FYP: Sum(FYP_Cr)
+// NOP: Sum(NOP_Count)  // or from KPI table
+// ATS: Sum(FYP_Cr)*10000000 / Sum(NOP)  // adjust for your grain

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Executive Dashboard — ABSLI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --absli-yellow: #ffca00;
+      --absli-crimson: #d01645;
+      --absli-burgundy: #630a04;
+      --surface: #ffffff;
+      --surface-2: #faf9f8;
+      --page-bg: #e8e6e3;
+      --text: #1a1a1a;
+      --muted: #5c5c5c;
+      --border: #ddd9d4;
+      --up: #0f6d38;
+      --down: #b71c1c;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06);
+      --tip-bg: #1a1a1a;
+      --tip-fg: #fff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+      background: var(--page-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      z-index: 10001;
+      padding: 8px 12px;
+      background: var(--absli-burgundy);
+      color: #fff;
+      text-decoration: none;
+    }
+    .skip-link:focus { left: 8px; top: 8px; }
+
+    #global-tip {
+      position: fixed;
+      z-index: 10000;
+      max-width: 280px;
+      padding: 8px 10px;
+      background: var(--tip-bg);
+      color: var(--tip-fg);
+      font-size: 12px;
+      line-height: 1.4;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    #global-tip.is-visible { opacity: 1; }
+
+    [data-tip] { cursor: default; }
+
+    .hdr {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .hdr__row {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 8px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hdr__brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .hdr__brand img {
+      height: 36px;
+      width: auto;
+      max-width: 200px;
+      object-fit: contain;
+    }
+    .hdr__title {
+      border-left: 1px solid var(--border);
+      padding-left: 12px;
+    }
+    .hdr__title h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--absli-burgundy);
+    }
+    .hdr__title p {
+      margin: 2px 0 0;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .hdr__filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px 12px;
+    }
+    .fld {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fld label {
+      font-size: 0.6rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .fld input, .fld select {
+      height: 30px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      min-width: 118px;
+      background: var(--surface);
+    }
+    .fld input:focus, .fld select:focus {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 1px;
+    }
+    .pill {
+      height: 30px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); font-weight: 600; }
+
+    .hdr__accent {
+      height: 3px;
+      background: linear-gradient(90deg, var(--absli-yellow) 0%, var(--absli-yellow) 32%, var(--absli-crimson) 32%, var(--absli-crimson) 100%);
+    }
+
+    .dash {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 16px 16px;
+    }
+    .dash__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      grid-template-rows: auto auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .panel--mix {
+      min-height: 0;
+    }
+    .panel--mix .bars {
+      flex: 1 1 auto;
+      min-height: 0;
+      gap: 6px;
+    }
+    .panel--mix .barline {
+      flex: 1 1 0;
+      min-height: 0;
+      align-items: center;
+    }
+    .panel--mix .barline__t {
+      height: clamp(8px, 1.8vmin, 14px);
+    }
+    @media (max-width: 1180px) {
+      .dash__grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+      }
+      .dash__grid .panel--trend { grid-column: 1 / -1; }
+    }
+    @media (max-width: 720px) {
+      .dash__grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-strip {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 1100px) {
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 11px;
+      box-shadow: var(--shadow);
+      border-left: 3px solid var(--absli-crimson);
+      min-height: 0;
+    }
+    .kpi--span {
+      border-left-color: var(--absli-yellow);
+      grid-column: span 2;
+    }
+    @media (max-width: 1100px) {
+      .kpi--span { grid-column: span 3; }
+    }
+    @media (max-width: 520px) {
+      .kpi--span { grid-column: span 2; }
+    }
+    .kpi__l {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi__v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .kpi__s {
+      margin-top: 4px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .kpi__s .up { color: var(--up); font-weight: 600; }
+    .kpi__s .down { color: var(--down); font-weight: 600; }
+    .kpi__row2 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-top: 4px;
+      font-size: 0.72rem;
+    }
+    .kpi__row2 span { color: var(--muted); }
+    .kpi__row2 strong { color: var(--text); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+    }
+    .panel__top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .panel__top h2 {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--absli-burgundy);
+    }
+    .panel__tag {
+      font-size: 0.65rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .barline {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 36px 48px;
+      gap: 4px 8px;
+      align-items: center;
+      font-size: 0.76rem;
+    }
+    .barline__n {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .barline__t {
+      height: 7px;
+      background: #eeecea;
+      border-radius: 99px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .barline__f {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--absli-burgundy), var(--absli-crimson));
+    }
+    .barline__f.alt { opacity: 0.88; }
+    .barline__p {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .barline__cr {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tbl-wrap {
+      overflow: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex: 1;
+      max-height: 200px;
+    }
+    .panel--sellers {
+      min-height: 0;
+    }
+    .panel--sellers .tbl-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none;
+    }
+    .tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      table-layout: fixed;
+    }
+    .tbl th, .tbl td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .tbl th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      z-index: 1;
+    }
+    .tbl th.num, .tbl td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .tbl th:first-child,
+    .tbl td:first-child {
+      text-align: left;
+    }
+    .tbl--sellers col.col-rm { width: 38%; }
+    .tbl--sellers col.col-ch { width: 12%; }
+    .tbl--sellers col.col-fyp { width: 25%; }
+    .tbl--sellers col.col-nop { width: 25%; }
+    .tbl td.num.up { color: var(--up); font-weight: 600; }
+    .tbl td.num.down { color: var(--down); font-weight: 600; }
+    .tbl tbody tr:hover { background: #fffdf5; }
+
+    .panel--trend {
+      min-height: 0;
+    }
+    .panel--trend .trend-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .panel--trend #wf-chart {
+      line-height: 0;
+      /* Edge-to-edge with panel card (panel has 10px horizontal padding) */
+      width: calc(100% + 20px);
+      max-width: none;
+      margin-left: -10px;
+      margin-right: -10px;
+      min-width: 0;
+      align-self: stretch;
+    }
+    .trend-svg {
+      width: 100%;
+      max-width: none;
+      height: auto;
+      /* Matches viewBox width : height — plot uses full SVG width */
+      aspect-ratio: 552 / 172;
+      display: block;
+    }
+    .leg {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .leg i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+    .leg__note {
+      margin-left: auto;
+      font-size: 0.65rem;
+      color: var(--muted);
+      opacity: 0.9;
+    }
+    @media (max-width: 520px) {
+      .leg__note { margin-left: 0; width: 100%; }
+    }
+
+    .split {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .tbl-mini .tbl-wrap { max-height: 140px; }
+
+    .mini-foot {
+      margin-top: 8px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <div id="global-tip" role="tooltip" aria-hidden="true"></div>
+
+  <header class="hdr">
+    <div class="hdr__row">
+      <div class="hdr__brand">
+        <img src="logo.webp" alt="Aditya Birla Sun Life Insurance" width="200" height="36" />
+        <div class="hdr__title">
+          <h1>Executive performance</h1>
+          <p>MTD · All states · Illustrative figures (internally consistent)</p>
+        </div>
+      </div>
+      <div class="hdr__filters" role="group" aria-label="Filters">
+        <div class="fld">
+          <label for="asof">As of</label>
+          <input id="asof" type="date" value="2026-03-31" />
+        </div>
+        <div class="fld">
+          <label for="ch">Channel</label>
+          <select id="ch"><option>All</option><option>Agency</option><option>Banca</option><option>Direct</option></select>
+        </div>
+        <div class="fld">
+          <label for="rg">State</label>
+          <select id="rg" title="All India or one state">
+            <option selected>Pan India</option>
+            <option>Andhra Pradesh</option>
+            <option>Arunachal Pradesh</option>
+            <option>Assam</option>
+            <option>Bihar</option>
+            <option>Chhattisgarh</option>
+            <option>Goa</option>
+            <option>Gujarat</option>
+            <option>Haryana</option>
+            <option>Himachal Pradesh</option>
+            <option>Jharkhand</option>
+            <option>Karnataka</option>
+            <option>Kerala</option>
+            <option>Madhya Pradesh</option>
+            <option>Maharashtra</option>
+            <option>Manipur</option>
+            <option>Meghalaya</option>
+            <option>Mizoram</option>
+            <option>Nagaland</option>
+            <option>Odisha</option>
+            <option>Punjab</option>
+            <option>Rajasthan</option>
+            <option>Sikkim</option>
+            <option>Tamil Nadu</option>
+            <option>Telangana</option>
+            <option>Tripura</option>
+            <option>Uttar Pradesh</option>
+            <option>Uttarakhand</option>
+            <option>West Bengal</option>
+          </select>
+        </div>
+        <div class="pill"><span>Context</span><strong id="wf-ctx">All · Pan India</strong></div>
+        <div class="pill"><span>Updated</span><strong id="wf-updated">31 Mar · 09:00</strong></div>
+      </div>
+    </div>
+    <div class="hdr__accent" aria-hidden="true"></div>
+  </header>
+
+  <!--
+    Pan India = national MTD totals; each state = fixed share of that total (sums match Pan India).
+    Mar 2026 MTD anchors: FYP ₹137.50 Cr | Login 18,300 | Issuance 9,193 → conv 50.23%
+    NOP / ATS derived from same scale: NOP 4,100 | ATS = FYP÷NOP
+    Channel & As-of apply multipliers on top of state (or Pan India) base.
+  -->
+  <main id="main" class="dash">
+    <div class="dash__grid">
+      <div class="kpi-strip">
+        <div class="kpi kpi--span"
+          data-tip="Funnel · MTD (31 Mar 2026)&#10;Pan India: FYP ₹137.50 Cr · Logins 18,300 · Issuance 9,193&#10;Conversion 50.23% · WIP scaled to selection">
+          <div class="kpi__l">FYP · Login · Issuance</div>
+          <div class="kpi__v" id="wf-kpi-funnel">₹137.5Cr · 18.3K · 9193</div>
+          <div class="kpi__row2">
+            <span>Conv. <strong id="wf-kpi-conv">50.3%</strong></span>
+            <span>vs Feb <strong class="up" id="wf-kpi-momfeb">+8.5%</strong> FYP</span>
+            <span>WIP <strong id="wf-kpi-wip">624</strong></span>
+          </div>
+        </div>
+        <div class="kpi" data-tip="NOP (new policies) · MTD · scaled to state/channel/date&#10;Pan India MTD: 4,100&#10;ATS = FYP ÷ NOP">
+          <div class="kpi__l">NOPs</div>
+          <div class="kpi__v" id="wf-kpi-nop">4,100</div>
+          <div class="kpi__s"><span class="up">▲ 2.4%</span> vs Feb MTD</div>
+        </div>
+        <div class="kpi" data-tip="ATS = FYP ÷ NOP (MTD)&#10;Pan India: ₹137.50 Cr ÷ 4,100 ≈ ₹3,35,366">
+          <div class="kpi__l">ATS</div>
+          <div class="kpi__v" id="wf-kpi-ats">₹33.54K</div>
+          <div class="kpi__s"><span class="up">▲ 1.1%</span> vs Feb MTD</div>
+        </div>
+        <div class="kpi" data-tip="Net VNB% (blended MTD)&#10;17.90% · +28 bps vs Feb MTD&#10;Plan band 16.5%–18.5%">
+          <div class="kpi__l">Net VNB%</div>
+          <div class="kpi__v" id="wf-kpi-vnb">17.9%</div>
+          <div class="kpi__s"><span class="up">▲ 28 bps</span> vs Feb</div>
+        </div>
+        <div class="kpi" data-tip="Expense vs budget (YTD run-rate)&#10;−0.9% favourable to plan">
+          <div class="kpi__l">Expense gap%</div>
+          <div class="kpi__v" id="wf-kpi-exp">−0.9%</div>
+          <div class="kpi__s">vs annual plan</div>
+        </div>
+      </div>
+
+      <section class="panel panel--mix" aria-labelledby="pmix">
+        <div class="panel__top">
+          <h2 id="pmix">Product mix</h2>
+          <span class="panel__tag">NOP % · FYP ₹ Cr</span>
+        </div>
+        <div class="bars" id="wf-mix"></div>
+      </section>
+
+      <section class="panel panel--sellers" aria-labelledby="sellers">
+        <div class="panel__top">
+          <h2 id="sellers">Top sellers</h2>
+          <span class="panel__tag">FYP ₹ Lakh · MTD</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl tbl--sellers">
+            <colgroup>
+              <col class="col-rm" /><col class="col-ch" /><col class="col-fyp" /><col class="col-nop" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">RM / Unit</th>
+                <th scope="col">Channel</th>
+                <th scope="col" class="num">FYP (₹L)</th>
+                <th scope="col" class="num">NOP</th>
+              </tr>
+            </thead>
+            <tbody id="wf-sellers">
+              <tr data-tip="Rank 1 · Agency · West&#10;FYP: ₹412 Lakh · NOP: 186&#10;Share of company MTD FYP: 3.0%">
+                <td>Mehta · Mumbai</td><td>Agency</td><td class="num">412</td><td class="num">186</td>
+              </tr>
+              <tr data-tip="Rank 2 · Banca · North&#10;FYP: ₹385 Lakh · NOP: 172">
+                <td>Sharma · Delhi NCR</td><td>Banca</td><td class="num">385</td><td class="num">172</td>
+              </tr>
+              <tr data-tip="Rank 3 · Agency · South&#10;FYP: ₹361 Lakh · NOP: 165">
+                <td>Iyer · Bengaluru</td><td>Agency</td><td class="num">361</td><td class="num">165</td>
+              </tr>
+              <tr data-tip="Rank 4 · Direct · West&#10;FYP: ₹334 Lakh · NOP: 158">
+                <td>Patel · Ahmedabad</td><td>Direct</td><td class="num">334</td><td class="num">158</td>
+              </tr>
+              <tr data-tip="Rank 5 · Brokers · East&#10;FYP: ₹318 Lakh · NOP: 149&#10;Top 5 combined: ₹1,810 L = ₹18.10 Cr (13.1% of MTD FYP)">
+                <td>Ghosh · Kolkata</td><td>Brokers</td><td class="num">318</td><td class="num">149</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel panel--trend" aria-labelledby="growth">
+        <div class="panel__top">
+          <h2 id="growth">Growth &amp; trends</h2>
+          <span class="panel__tag">Rolling 12 months · newest left · FYP (₹ Cr) · NOP index</span>
+        </div>
+        <div class="trend-wrap">
+          <div id="wf-chart"></div>
+          <div class="leg">
+            <span><i style="background:linear-gradient(180deg,#630a04,#d01645)"></i>FYP (₹ Cr)</span>
+            <span><i style="background:#ffca00"></i>NOP index (Jan = 100)</span>
+            <span class="leg__note">Left = As-of month · * = MTD</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="split">
+        <section class="panel tbl-mini" aria-labelledby="mom">
+          <div class="panel__top">
+            <h2 id="mom">MoM · Achv &amp; growth</h2>
+            <span class="panel__tag">Aligned to chart FYP</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col" class="num">FYP ₹ Cr</th>
+                  <th scope="col" class="num">MoM</th>
+                  <th scope="col" class="num">%Achv</th>
+                  <th scope="col" class="num">LM%</th>
+                  <th scope="col" class="num">LYSM%</th>
+                </tr>
+              </thead>
+              <tbody id="wf-mom">
+                <tr data-tip="Mar 2026 MTD (31 Mar)&#10;FYP: ₹137.50 Cr vs Feb (scaled) → +8.45%&#10;Achievement vs Mar plan MTD: 88%">
+                  <td>Mar MTD</td>
+                  <td class="num">137.50</td>
+                  <td class="num up">+8.5%</td>
+                  <td class="num">88%</td>
+                  <td class="num">102%</td>
+                  <td class="num">111%</td>
+                </tr>
+                <tr data-tip="Feb 2026 (full month)&#10;FYP: ₹127.80 Cr vs Jan ₹129.10 → −1.01%&#10;%Achv vs monthly plan: 101%">
+                  <td>Feb</td>
+                  <td class="num">127.80</td>
+                  <td class="num down">−1.0%</td>
+                  <td class="num">101%</td>
+                  <td class="num">98%</td>
+                  <td class="num">108%</td>
+                </tr>
+                <tr data-tip="Jan 2026&#10;FYP: ₹129.10 Cr vs Dec ₹125.80 → +2.62%&#10;%Achv: 97%">
+                  <td>Jan</td>
+                  <td class="num">129.10</td>
+                  <td class="num up">+2.6%</td>
+                  <td class="num">97%</td>
+                  <td class="num">105%</td>
+                  <td class="num">104%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel tbl-mini" aria-labelledby="yoy">
+          <div class="panel__top">
+            <h2 id="yoy">YoY · Achv &amp; growth</h2>
+            <span class="panel__tag">FYP on books</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Scope</th>
+                  <th scope="col" class="num">FYP ₹ Cr</th>
+                  <th scope="col" class="num">YoY</th>
+                  <th scope="col" class="num">%Achv</th>
+                  <th scope="col" class="num">LY%</th>
+                </tr>
+              </thead>
+              <tbody id="wf-yoy">
+                <tr data-tip="FY26 YTD (Apr 25 – Mar 26 MTD)&#10;FYP YTD: ₹1,428 Cr (illustrative)&#10;YoY vs FY25 same stage: +6.1%&#10;LY %: achievement vs prior-year pace">
+                  <td>FY26 YTD</td>
+                  <td class="num">1,428</td>
+                  <td class="num up">+6.1%</td>
+                  <td class="num">94%</td>
+                  <td class="num">89%</td>
+                </tr>
+                <tr data-tip="FY25 full year&#10;FYP: ₹1,612 Cr · YoY +4.4%">
+                  <td>FY25</td>
+                  <td class="num">1,612</td>
+                  <td class="num up">+4.4%</td>
+                  <td class="num">103%</td>
+                  <td class="num">99%</td>
+                </tr>
+                <tr data-tip="FY24 full year&#10;FYP: ₹1,544 Cr · YoY +3.2%">
+                  <td>FY24</td>
+                  <td class="num">1,544</td>
+                  <td class="num up">+3.2%</td>
+                  <td class="num">99%</td>
+                  <td class="num">96%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p class="mini-foot">Illustrative data: Pan India MTD is the sum of all state rows; ATS = FYP ÷ NOP; channel and as‑of date apply on top of the selected geography.</p>
+  </main>
+
+  <script>
+(function () {
+  var CHANNEL = { All: 1, Agency: 1.04, Banca: 0.96, Direct: 1.02, Brokers: 0.94 };
+
+  /**
+   * Pan India MTD anchors (all states sum to these totals).
+   * Andhra Pradesh tuned to ~₹12.65 Cr · ~1.68K logins · ~845 issuance (₹126.5L reads as 12.65 Cr; 16.8K→1.68K; 8458→845 vs national 9,193).
+   */
+  var PAN = { fypCr: 137.5, login: 18300, iss: 9193, nop: 4100 };
+  /** Relative size of each state (FYP share); AP fixed so ₹12.65 Cr = ₹126.5 L of Pan ₹137.5 Cr; rest scaled to fill 100%. */
+  var STATE_SHARE = {};
+  (function buildStateShares() {
+    var apCr = 12.65;
+    var wAp = apCr / PAN.fypCr;
+    var rel = {
+      'Andhra Pradesh': wAp,
+      'Arunachal Pradesh': 0.004,
+      Assam: 0.028,
+      Bihar: 0.038,
+      Chhattisgarh: 0.018,
+      Goa: 0.009,
+      Gujarat: 0.08,
+      Haryana: 0.04,
+      'Himachal Pradesh': 0.011,
+      Jharkhand: 0.022,
+      Karnataka: 0.078,
+      Kerala: 0.044,
+      'Madhya Pradesh': 0.048,
+      Maharashtra: 0.132,
+      Manipur: 0.003,
+      Meghalaya: 0.004,
+      Mizoram: 0.002,
+      Nagaland: 0.003,
+      Odisha: 0.032,
+      Punjab: 0.034,
+      Rajasthan: 0.058,
+      Sikkim: 0.002,
+      'Tamil Nadu': 0.072,
+      Telangana: 0.058,
+      Tripura: 0.004,
+      'Uttar Pradesh': 0.118,
+      Uttarakhand: 0.014,
+      'West Bengal': 0.065
+    };
+    var sumOther = 0;
+    for (var ks in rel) {
+      if (ks !== 'Andhra Pradesh') sumOther += rel[ks];
+    }
+    var rest = 1 - wAp;
+    for (var k in rel) {
+      if (k === 'Andhra Pradesh') STATE_SHARE[k] = wAp;
+      else STATE_SHARE[k] = (rel[k] / sumOther) * rest;
+    }
+  })();
+
+  function roundMetrics(fypCr, login, iss, nop) {
+    return {
+      fypCr: Math.round(fypCr * 100) / 100,
+      login: Math.round(login),
+      iss: Math.round(iss),
+      nop: Math.max(1, Math.round(nop))
+    };
+  }
+
+  /** Base MTD metrics for Pan India or one state (before channel / date filters). */
+  function geoBase(stateName) {
+    if (!stateName || stateName === 'Pan India') {
+      return roundMetrics(PAN.fypCr, PAN.login, PAN.iss, PAN.nop);
+    }
+    var w = STATE_SHARE[stateName];
+    if (w == null || !isFinite(w)) w = 0.02;
+    return roundMetrics(
+      PAN.fypCr * w,
+      PAN.login * w,
+      PAN.iss * w,
+      PAN.nop * w
+    );
+  }
+  var MIX = [
+    { n: 'Savings &amp; endow.', pct: 34, w: 100, f: 55.4, alt: false },
+    { n: 'ULIP', pct: 25, w: 74, f: 44.3, alt: false },
+    { n: 'Term', pct: 21, w: 62, f: 16.6, alt: true },
+    { n: 'Pension', pct: 12, w: 35, f: 13.9, alt: false },
+    { n: 'Group &amp; oth.', pct: 8, w: 24, f: 8.4, alt: false }
+  ];
+  var SELLERS = [
+    { rm: 'Mehta · Mumbai', ch: 'Agency', fyp: 412, nop: 186 },
+    { rm: 'Sharma · Delhi NCR', ch: 'Banca', fyp: 385, nop: 172 },
+    { rm: 'Iyer · Bengaluru', ch: 'Agency', fyp: 361, nop: 165 },
+    { rm: 'Patel · Ahmedabad', ch: 'Direct', fyp: 334, nop: 158 },
+    { rm: 'Ghosh · Kolkata', ch: 'Brokers', fyp: 318, nop: 149 }
+  ];
+  /* FY seasonal pattern: index 0 = Apr … 11 = Mar; scaled so Mar MTD = ₹137.5 Cr Pan India */
+  var F_SERIES = 137.5 / 138.6;
+  var MONTHLY_FYP = [105, 108, 111, 113, 115, 117, 118.2, 124.8, 125.8, 129.1, 127.8, 138.6].map(function (x) {
+    return Math.round(x * F_SERIES * 100) / 100;
+  });
+  var MONTHLY_NOP = [89, 90, 91, 92, 93, 94, 94, 96.5, 95, 100, 99, 102.9];
+  var CAL_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function calendarToFyIndex(calMonth) {
+    if (calMonth >= 3) return calMonth - 3;
+    return calMonth + 9;
+  }
+
+  /** 12 months left → right: current month (As of) … 11 months back */
+  function buildTrendSeries(asofIso, mMult) {
+    var d0 = new Date(asofIso + 'T12:00:00');
+    if (isNaN(d0.getTime())) d0 = new Date();
+    d0.setDate(1);
+    var fypOut = [];
+    var nopOut = [];
+    var labels = [];
+    var titles = [];
+    var i = 0;
+    for (i = 0; i < 12; i++) {
+      var d = new Date(d0.getFullYear(), d0.getMonth() - i, 1);
+      var fyIdx = calendarToFyIndex(d.getMonth());
+      fypOut.push(MONTHLY_FYP[fyIdx] * mMult);
+      nopOut.push(MONTHLY_NOP[fyIdx]);
+      var lab = CAL_SHORT[d.getMonth()];
+      if (i === 0) lab += '*';
+      labels.push(lab);
+      titles.push(
+        d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) + (i === 0 ? ' · MTD' : '')
+      );
+    }
+    return {
+      monthlyFyp: fypOut,
+      monthlyNop: nopOut,
+      monthLabels: labels,
+      monthTitles: titles
+    };
+  }
+  var MOM = [
+    { p: 'Mar MTD', fyp: 137.5, mom: 8.5, up: true, achv: 88, lm: 102, lysm: 111 },
+    { p: 'Feb', fyp: Math.round(127.8 * F_SERIES * 100) / 100, mom: -1.0, up: false, achv: 101, lm: 98, lysm: 108 },
+    { p: 'Jan', fyp: Math.round(129.1 * F_SERIES * 100) / 100, mom: 2.6, up: true, achv: 97, lm: 105, lysm: 104 }
+  ];
+  var YOY = [
+    { s: 'FY26 YTD', fyp: 1428, yoy: 6.1, achv: 94, ly: 89 },
+    { s: 'FY25', fyp: 1612, yoy: 4.4, achv: 103, ly: 99 },
+    { s: 'FY24', fyp: 1544, yoy: 3.2, achv: 99, ly: 96 }
+  ];
+
+  function escAttr(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/\r?\n/g, '&#10;');
+  }
+
+  function dateMult(iso) {
+    if (!iso) return 1;
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d.getTime())) return 1;
+    var day = d.getDate();
+    return 0.94 + (Math.min(day, 31) / 31) * 0.06;
+  }
+
+  /** Channel × MTD-as-of progression (Pan India and each state use same filter). */
+  function filterMult() {
+    var ch = document.getElementById('ch').value;
+    var m = (CHANNEL[ch] != null ? CHANNEL[ch] : 1) * dateMult(document.getElementById('asof').value);
+    return isFinite(m) && m > 0 ? m : 1;
+  }
+
+  function geoWeight() {
+    var rg = document.getElementById('rg').value;
+    if (!rg || rg === 'Pan India') return 1;
+    var w = STATE_SHARE[rg];
+    return w != null && isFinite(w) ? w : 0.02;
+  }
+
+  function fmtFunnelCr(fypCr, login, iss) {
+    var a = '₹' + fypCr.toFixed(1) + 'Cr · ';
+    a += login >= 10000 ? (login / 1000).toFixed(1) + 'K' : (login >= 1000 ? (login / 1000).toFixed(2) + 'K' : String(login));
+    a += ' · ';
+    a += iss >= 10000 ? (iss / 1000).toFixed(2) + 'K' : String(iss);
+    return a;
+  }
+
+  function fmtMom(v) {
+    var cls = v >= 0 ? 'up' : 'down';
+    var t = v >= 0 ? '+' + v.toFixed(1) + '%' : v.toFixed(1) + '%';
+    return '<td class="num ' + cls + '">' + t + '</td>';
+  }
+
+  function renderChart(M) {
+    var fyp = M.monthlyFyp;
+    var nop = M.monthlyNop;
+    var labels = M.monthLabels;
+    var titles = M.monthTitles;
+    var n = fyp.length;
+    var y0 = 128;
+    var plotL = 36;
+    var plotR = 564;
+    var plotW = plotR - plotL;
+    var wf = 20;
+    var gap = n > 1 ? (plotW - n * wf) / (n - 1) : 0;
+    var xs = [];
+    var cx = [];
+    for (var i = 0; i < n; i++) {
+      xs.push(plotL + i * (wf + gap));
+      cx.push(xs[i] + wf / 2);
+    }
+    var minF = Math.min.apply(null, fyp) - 2;
+    var maxF = Math.max.apply(null, fyp) + 2;
+    if (maxF - minF < 12) {
+      maxF = minF + 12;
+    }
+    function bh(v) {
+      return ((v - minF) / (maxF - minF)) * 88;
+    }
+    function idxY(idx) {
+      return y0 - (idx - 86) * 2.65;
+    }
+    var scaleTxt = Math.round(minF) + '–' + Math.round(maxF) + ' ₹ Cr';
+    var bars = fyp
+      .map(function (v, i) {
+        var h = bh(v);
+        var y = y0 - h;
+        var tip = titles[i] + ': FYP ₹' + v.toFixed(2) + ' Cr, NOP index ' + nop[i].toFixed(1);
+        return (
+          '<rect x="' +
+          xs[i].toFixed(2) +
+          '" y="' +
+          y.toFixed(2) +
+          '" width="' +
+          wf +
+          '" height="' +
+          h.toFixed(2) +
+          '" fill="url(#bg)" rx="2"><title>' +
+          tip.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+          '</title></rect>'
+        );
+      })
+      .join('');
+    var pts = fyp
+      .map(function (_, i) {
+        return cx[i].toFixed(2) + ',' + idxY(nop[i]).toFixed(2);
+      })
+      .join(' ');
+    var circles = cx
+      .map(function (x, i) {
+        return (
+          '<circle cx="' +
+          x.toFixed(2) +
+          '" cy="' +
+          idxY(nop[i]).toFixed(2) +
+          '" r="2.8"><title>NOP index ' +
+          nop[i].toFixed(1) +
+          '</title></circle>'
+        );
+      })
+      .join('');
+    var monthTexts = labels
+      .map(function (lab, i) {
+        return (
+          '<text x="' +
+          cx[i].toFixed(2) +
+          '" y="164" text-anchor="middle" font-size="9" font-weight="600" fill="#3a3a3a" font-family="Source Sans 3, sans-serif">' +
+          lab +
+          '</text>'
+        );
+      })
+      .join('');
+    return (
+      '<svg class="trend-svg" viewBox="24 0 552 172" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rolling 12 months FYP and NOP, newest month on the left">' +
+      '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#630a04"/><stop offset="100%" stop-color="#d01645"/></linearGradient></defs>' +
+      '<rect x="36" y="10" width="528" height="118" fill="#f3f1ee" rx="6"/>' +
+      '<line x1="36" y1="128" x2="564" y2="128" stroke="#ccc8c2" stroke-width="1"/>' +
+      '<text x="36" y="26" font-size="12" font-weight="700" fill="#5c5c5c" font-family="Source Sans 3, sans-serif">₹ Cr</text>' +
+      '<text x="528" y="26" text-anchor="end" font-size="11" font-weight="600" fill="#5c5c5c" font-family="Source Sans 3, sans-serif">' +
+      scaleTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+      '</text>' +
+      '<g>' +
+      bars +
+      '</g>' +
+      '<polyline fill="none" stroke="#ffca00" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' +
+      pts +
+      '"/>' +
+      '<g fill="#1a1a1a">' +
+      circles +
+      '</g>' +
+      monthTexts +
+      '</svg>'
+    );
+  }
+
+  function refresh() {
+    var fm = filterMult();
+    var gw = geoWeight();
+    var m = fm * gw;
+    var base = geoBase(document.getElementById('rg').value);
+    var fyp = base.fypCr * fm;
+    var nop = Math.max(1, Math.round(base.nop * fm));
+    var login = Math.max(1, Math.round(base.login * fm));
+    var iss = Math.max(0, Math.round(base.iss * fm));
+    var wip = Math.max(0, Math.round(624 * gw * fm));
+    var conv = login > 0 ? ((100 * iss) / login).toFixed(1) + '%' : '—';
+    var atsK = nop > 0 ? (fyp * 1e7) / nop / 1000 : 0;
+    var funnel = fmtFunnelCr(fyp, login, iss);
+    var vnb = Math.min(22, Math.max(14, +(17.9 + (fm - 1) * 1.2).toFixed(1)));
+    var exp = +(-0.9 * (2 - fm)).toFixed(1);
+
+    document.getElementById('wf-kpi-funnel').textContent = funnel;
+    document.getElementById('wf-kpi-conv').textContent = conv;
+    document.getElementById('wf-kpi-momfeb').textContent = '+8.5%';
+    document.getElementById('wf-kpi-wip').textContent = String(wip);
+    document.getElementById('wf-kpi-nop').textContent = nop.toLocaleString('en-IN');
+    document.getElementById('wf-kpi-ats').textContent = '₹' + atsK.toFixed(2) + 'K';
+    document.getElementById('wf-kpi-vnb').textContent = vnb + '%';
+    document.getElementById('wf-kpi-exp').textContent = (exp > 0 ? '+' : '') + exp + '%';
+
+    document.getElementById('wf-ctx').textContent =
+      document.getElementById('ch').value + ' · ' + document.getElementById('rg').value + ' · filter ×' + fm.toFixed(3) + (gw < 1 ? ' · geo ' + (gw * 100).toFixed(1) + '%' : '');
+    var asofVal = document.getElementById('asof').value;
+    var d = new Date(asofVal + 'T12:00:00');
+    document.getElementById('wf-updated').textContent = isNaN(d.getTime())
+      ? '— · 09:00'
+      : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · 09:00';
+
+    document.getElementById('wf-mix').innerHTML = MIX.map(function (row) {
+      var alt = row.alt ? ' barline__f alt' : ' barline__f';
+      var fy = (row.f * F_SERIES * m).toFixed(1);
+      var tip = escAttr(row.n.replace(/&amp;/g, '&') + ' · ' + row.pct + '% · ₹' + fy + ' Cr');
+      return '<div class="barline" data-tip="' + tip + '">' +
+        '<span class="barline__n">' + row.n + '</span><div class="barline__t"><div class="' + alt + '" style="width:' + row.w + '%"></div></div>' +
+        '<span class="barline__p">' + row.pct + '%</span><span class="barline__cr">' + fy + '</span></div>';
+    }).join('');
+
+    document.getElementById('wf-sellers').innerHTML = SELLERS.map(function (r) {
+      return '<tr data-tip="' + escAttr(r.rm + ' — FYP & NOP scaled to filters') + '"><td>' + r.rm + '</td><td>' + r.ch + '</td><td class="num">' + Math.round(r.fyp * m) + '</td><td class="num">' + Math.round(r.nop * m) + '</td></tr>';
+    }).join('');
+
+    document.getElementById('wf-chart').innerHTML = renderChart(buildTrendSeries(document.getElementById('asof').value, fm * gw));
+
+    document.getElementById('wf-mom').innerHTML = MOM.map(function (r) {
+      var fypVal = (r.fyp * m).toFixed(2);
+      var momLine = 'MoM: ' + (r.mom >= 0 ? '+' : '') + r.mom.toFixed(1) + '%';
+      var tip = escAttr(
+        r.p +
+          '\nFYP: ₹' +
+          fypVal +
+          ' Cr (illustrative, scaled)\n' +
+          momLine +
+          '\n%Achv / LM / LYSM as per plan'
+      );
+      return '<tr data-tip="' + tip + '"><td>' + r.p + '</td><td class="num">' + fypVal + '</td>' + fmtMom(r.mom) +
+        '<td class="num">' + r.achv + '%</td><td class="num">' + r.lm + '%</td><td class="num">' + r.lysm + '%</td></tr>';
+    }).join('');
+
+    document.getElementById('wf-yoy').innerHTML = YOY.map(function (r) {
+      var fypRounded = Math.round(r.fyp * m);
+      var tip = escAttr(
+        r.s + '\nFYP: ₹' + fypRounded.toLocaleString('en-IN') + ' Cr (scaled)\nYoY: +' + r.yoy + '%'
+      );
+      return '<tr data-tip="' + tip + '"><td>' + r.s + '</td><td class="num">' + fypRounded.toLocaleString('en-IN') + '</td><td class="num up">+' + r.yoy + '%</td><td class="num">' + r.achv + '%</td><td class="num">' + r.ly + '%</td></tr>';
+    }).join('');
+
+    wireTips();
+  }
+
+  var tipEl = document.getElementById('global-tip');
+  function wireTips() {
+    document.body.removeEventListener('mouseover', tipShow);
+    document.body.removeEventListener('mousemove', tipMove);
+    document.body.removeEventListener('mouseout', tipHide);
+    document.body.addEventListener('mouseover', tipShow);
+    document.body.addEventListener('mousemove', tipMove);
+    document.body.addEventListener('mouseout', tipHide);
+  }
+  function tipShow(e) {
+    var el = e.target.closest('[data-tip]');
+    var t = el && el.getAttribute('data-tip');
+    if (!t || !String(t).trim()) return;
+    tipEl.innerHTML = t.replace(/\n/g, '<br/>');
+    tipEl.classList.add('is-visible');
+    tipEl.setAttribute('aria-hidden', 'false');
+  }
+  function tipMove(e) {
+    if (!tipEl.classList.contains('is-visible')) return;
+    tipEl.style.left = e.clientX + 14 + 'px';
+    tipEl.style.top = e.clientY + 14 + 'px';
+  }
+  function tipHide(e) {
+    var el = e.target.closest('[data-tip]');
+    if (!el) return;
+    var to = e.relatedTarget;
+    if (to && el.contains(to)) return;
+    tipEl.classList.remove('is-visible');
+    tipEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function wireFilters() {
+    function go() {
+      try { refresh(); } catch (err) { console.error(err); }
+    }
+    ['asof', 'ch', 'rg'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', go);
+        el.addEventListener('input', go);
+      }
+    });
+  }
+
+  function init() {
+    wireFilters();
+    refresh();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+  </script>
+</body>
+</html>
