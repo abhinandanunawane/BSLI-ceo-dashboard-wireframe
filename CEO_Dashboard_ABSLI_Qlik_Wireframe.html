@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="ABSLI executive performance dashboard wireframe: MTD funnel, product mix, top sellers, trends, and MoM/YoY tables. Filters by date, channel, and geography. Illustrative demo data." />
   <title>Executive Dashboard — ABSLI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,6 +48,27 @@
       text-decoration: none;
     }
     .skip-link:focus { left: 8px; top: 8px; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #global-tip { transition: none; }
+    }
 
     #global-tip {
       position: fixed;
@@ -109,6 +131,10 @@
       color: var(--muted);
     }
     .hdr__filters {
+      border: none;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
@@ -138,6 +164,26 @@
     .fld input:focus, .fld select:focus {
       outline: 2px solid var(--absli-crimson);
       outline-offset: 1px;
+    }
+    .btn-reset {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--absli-burgundy);
+      cursor: pointer;
+    }
+    .btn-reset:hover {
+      background: var(--surface-2);
+      border-color: var(--absli-crimson);
+    }
+    .btn-reset:focus-visible {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 2px;
     }
     .pill {
       height: 30px;
@@ -218,6 +264,10 @@
       box-shadow: var(--shadow);
       border-left: 3px solid var(--absli-crimson);
       min-height: 0;
+    }
+    .kpi:focus-visible {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 2px;
     }
     .kpi--span {
       border-left-color: var(--absli-yellow);
@@ -389,6 +439,16 @@
     .tbl td.num.up { color: var(--up); font-weight: 600; }
     .tbl td.num.down { color: var(--down); font-weight: 600; }
     .tbl tbody tr:hover { background: #fffdf5; }
+    .tbl tbody tr[tabindex]:focus-visible {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: -2px;
+      background: #fffdf5;
+    }
+    .barline:focus-visible {
+      outline: 2px solid var(--absli-crimson);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
 
     .panel--trend {
       min-height: 0;
@@ -423,28 +483,35 @@
       gap: 14px;
       flex-wrap: wrap;
       align-items: center;
+      margin: 0;
       margin-top: auto;
-      padding-top: 4px;
+      padding: 4px 0 0;
+      list-style: none;
       border-top: 1px solid var(--border);
       font-size: 0.68rem;
       color: var(--muted);
+    }
+    .leg li {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .leg i {
       display: inline-block;
       width: 10px;
       height: 10px;
       border-radius: 2px;
-      margin-right: 4px;
+      flex-shrink: 0;
       vertical-align: -1px;
     }
-    .leg__note {
+    .leg .leg__note {
       margin-left: auto;
       font-size: 0.65rem;
       color: var(--muted);
       opacity: 0.9;
     }
     @media (max-width: 520px) {
-      .leg__note { margin-left: 0; width: 100%; }
+      .leg .leg__note { margin-left: 0; width: 100%; }
     }
 
     .split {
@@ -469,6 +536,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to dashboard</a>
   <div id="global-tip" role="tooltip" aria-hidden="true"></div>
+  <div id="wf-results-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <header class="hdr">
     <div class="hdr__row">
@@ -476,10 +544,11 @@
         <img src="logo.webp" alt="Aditya Birla Sun Life Insurance" width="200" height="36" />
         <div class="hdr__title">
           <h1>Executive performance</h1>
-          <p>MTD · All states · Illustrative figures (internally consistent)</p>
+          <p>MTD sales and funnel view · Filter by channel, state, and reporting date</p>
         </div>
       </div>
-      <div class="hdr__filters" role="group" aria-label="Filters">
+      <fieldset class="hdr__filters">
+        <legend class="sr-only">Filter dashboard data</legend>
         <div class="fld">
           <label for="asof">As of</label>
           <input id="asof" type="date" value="2026-03-31" />
@@ -522,9 +591,12 @@
             <option>West Bengal</option>
           </select>
         </div>
-        <div class="pill"><span>Context</span><strong id="wf-ctx">All · Pan India</strong></div>
+        <div class="fld">
+          <label for="wf-reset">Reset</label>
+          <button type="button" id="wf-reset" class="btn-reset" title="Restore All channels, Pan India, as of 31 Mar 2026">Reset</button>
+        </div>
         <div class="pill"><span>Updated</span><strong id="wf-updated">31 Mar · 09:00</strong></div>
-      </div>
+      </fieldset>
     </div>
     <div class="hdr__accent" aria-hidden="true"></div>
   </header>
@@ -535,10 +607,11 @@
     NOP / ATS derived from same scale: NOP 4,100 | ATS = FYP÷NOP
     Channel & As-of apply multipliers on top of state (or Pan India) base.
   -->
-  <main id="main" class="dash">
+  <main id="main" class="dash" tabindex="-1">
     <div class="dash__grid">
-      <div class="kpi-strip">
-        <div class="kpi kpi--span"
+      <section class="kpi-strip" aria-labelledby="kpi-heading">
+        <h2 id="kpi-heading" class="sr-only">Key performance indicators</h2>
+        <div class="kpi kpi--span" tabindex="0"
           data-tip="Funnel · MTD (31 Mar 2026)&#10;Pan India: FYP ₹137.50 Cr · Logins 18,300 · Issuance 9,193&#10;Conversion 50.23% · WIP scaled to selection">
           <div class="kpi__l">FYP · Login · Issuance</div>
           <div class="kpi__v" id="wf-kpi-funnel">₹137.5Cr · 18.3K · 9193</div>
@@ -548,27 +621,27 @@
             <span>WIP <strong id="wf-kpi-wip">624</strong></span>
           </div>
         </div>
-        <div class="kpi" data-tip="NOP (new policies) · MTD · scaled to state/channel/date&#10;Pan India MTD: 4,100&#10;ATS = FYP ÷ NOP">
+        <div class="kpi" tabindex="0" data-tip="NOP (new policies) · MTD · scaled to state/channel/date&#10;Pan India MTD: 4,100&#10;ATS = FYP ÷ NOP">
           <div class="kpi__l">NOPs</div>
           <div class="kpi__v" id="wf-kpi-nop">4,100</div>
           <div class="kpi__s"><span class="up">▲ 2.4%</span> vs Feb MTD</div>
         </div>
-        <div class="kpi" data-tip="ATS = FYP ÷ NOP (MTD)&#10;Pan India: ₹137.50 Cr ÷ 4,100 ≈ ₹3,35,366">
+        <div class="kpi" tabindex="0" data-tip="ATS = FYP ÷ NOP (MTD)&#10;Pan India: ₹137.50 Cr ÷ 4,100 ≈ ₹3,35,366">
           <div class="kpi__l">ATS</div>
           <div class="kpi__v" id="wf-kpi-ats">₹33.54K</div>
           <div class="kpi__s"><span class="up">▲ 1.1%</span> vs Feb MTD</div>
         </div>
-        <div class="kpi" data-tip="Net VNB% (blended MTD)&#10;17.90% · +28 bps vs Feb MTD&#10;Plan band 16.5%–18.5%">
+        <div class="kpi" tabindex="0" data-tip="Net VNB% (blended MTD)&#10;17.90% · +28 bps vs Feb MTD&#10;Plan band 16.5%–18.5%">
           <div class="kpi__l">Net VNB%</div>
           <div class="kpi__v" id="wf-kpi-vnb">17.9%</div>
           <div class="kpi__s"><span class="up">▲ 28 bps</span> vs Feb</div>
         </div>
-        <div class="kpi" data-tip="Expense vs budget (YTD run-rate)&#10;−0.9% favourable to plan">
+        <div class="kpi" tabindex="0" data-tip="Expense vs budget (YTD run-rate)&#10;−0.9% favourable to plan">
           <div class="kpi__l">Expense gap%</div>
           <div class="kpi__v" id="wf-kpi-exp">−0.9%</div>
           <div class="kpi__s">vs annual plan</div>
         </div>
-      </div>
+      </section>
 
       <section class="panel panel--mix" aria-labelledby="pmix">
         <div class="panel__top">
@@ -585,6 +658,7 @@
         </div>
         <div class="tbl-wrap">
           <table class="tbl tbl--sellers">
+            <caption class="sr-only">Top five relationship managers by first-year premium and new business count, month to date</caption>
             <colgroup>
               <col class="col-rm" /><col class="col-ch" /><col class="col-fyp" /><col class="col-nop" />
             </colgroup>
@@ -624,11 +698,11 @@
         </div>
         <div class="trend-wrap">
           <div id="wf-chart"></div>
-          <div class="leg">
-            <span><i style="background:linear-gradient(180deg,#630a04,#d01645)"></i>FYP (₹ Cr)</span>
-            <span><i style="background:#ffca00"></i>NOP index (Jan = 100)</span>
-            <span class="leg__note">Left = As-of month · * = MTD</span>
-          </div>
+          <ul class="leg" role="list">
+            <li><i style="background:linear-gradient(180deg,#630a04,#d01645)" aria-hidden="true"></i><span>First-year premium, ₹ Cr</span></li>
+            <li><i style="background:#ffca00" aria-hidden="true"></i><span>NOP index (January baseline = 100)</span></li>
+            <li class="leg__note" role="note"><span>Chart: newest month on the left; asterisk = month to date</span></li>
+          </ul>
         </div>
       </section>
 
@@ -640,6 +714,7 @@
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
+              <caption class="sr-only">Month-on-month first-year premium, achievement and comparatives</caption>
               <thead>
                 <tr>
                   <th scope="col">Period</th>
@@ -686,6 +761,7 @@
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
+              <caption class="sr-only">Year-on-year first-year premium on books by financial year scope</caption>
               <thead>
                 <tr>
                   <th scope="col">Scope</th>
@@ -728,6 +804,7 @@
 
   <script>
 (function () {
+  var DEFAULT_ASOF = '2026-03-31';
   var CHANNEL = { All: 1, Agency: 1.04, Banca: 0.96, Direct: 1.02, Brokers: 0.94 };
 
   /**
@@ -912,7 +989,8 @@
   function fmtMom(v) {
     var cls = v >= 0 ? 'up' : 'down';
     var t = v >= 0 ? '+' + v.toFixed(1) + '%' : v.toFixed(1) + '%';
-    return '<td class="num ' + cls + '">' + t + '</td>';
+    var sr = v >= 0 ? 'Month-on-month increase: ' : 'Month-on-month decrease: ';
+    return '<td class="num ' + cls + '"><span class="sr-only">' + sr + '</span>' + t + '</td>';
   }
 
   function renderChart(M) {
@@ -1042,8 +1120,6 @@
     document.getElementById('wf-kpi-vnb').textContent = vnb + '%';
     document.getElementById('wf-kpi-exp').textContent = (exp > 0 ? '+' : '') + exp + '%';
 
-    document.getElementById('wf-ctx').textContent =
-      document.getElementById('ch').value + ' · ' + document.getElementById('rg').value + ' · filter ×' + fm.toFixed(3) + (gw < 1 ? ' · geo ' + (gw * 100).toFixed(1) + '%' : '');
     var asofVal = document.getElementById('asof').value;
     var d = new Date(asofVal + 'T12:00:00');
     document.getElementById('wf-updated').textContent = isNaN(d.getTime())
@@ -1054,13 +1130,13 @@
       var alt = row.alt ? ' barline__f alt' : ' barline__f';
       var fy = (row.f * F_SERIES * m).toFixed(1);
       var tip = escAttr(row.n.replace(/&amp;/g, '&') + ' · ' + row.pct + '% · ₹' + fy + ' Cr');
-      return '<div class="barline" data-tip="' + tip + '">' +
+      return '<div class="barline" tabindex="0" data-tip="' + tip + '">' +
         '<span class="barline__n">' + row.n + '</span><div class="barline__t"><div class="' + alt + '" style="width:' + row.w + '%"></div></div>' +
         '<span class="barline__p">' + row.pct + '%</span><span class="barline__cr">' + fy + '</span></div>';
     }).join('');
 
     document.getElementById('wf-sellers').innerHTML = SELLERS.map(function (r) {
-      return '<tr data-tip="' + escAttr(r.rm + ' — FYP & NOP scaled to filters') + '"><td>' + r.rm + '</td><td>' + r.ch + '</td><td class="num">' + Math.round(r.fyp * m) + '</td><td class="num">' + Math.round(r.nop * m) + '</td></tr>';
+      return '<tr tabindex="0" data-tip="' + escAttr(r.rm + ' — FYP & NOP scaled to filters') + '"><td>' + r.rm + '</td><td>' + r.ch + '</td><td class="num">' + Math.round(r.fyp * m) + '</td><td class="num">' + Math.round(r.nop * m) + '</td></tr>';
     }).join('');
 
     document.getElementById('wf-chart').innerHTML = renderChart(buildTrendSeries(document.getElementById('asof').value, fm * gw));
@@ -1076,7 +1152,7 @@
           momLine +
           '\n%Achv / LM / LYSM as per plan'
       );
-      return '<tr data-tip="' + tip + '"><td>' + r.p + '</td><td class="num">' + fypVal + '</td>' + fmtMom(r.mom) +
+      return '<tr tabindex="0" data-tip="' + tip + '"><td>' + r.p + '</td><td class="num">' + fypVal + '</td>' + fmtMom(r.mom) +
         '<td class="num">' + r.achv + '%</td><td class="num">' + r.lm + '%</td><td class="num">' + r.lysm + '%</td></tr>';
     }).join('');
 
@@ -1085,8 +1161,24 @@
       var tip = escAttr(
         r.s + '\nFYP: ₹' + fypRounded.toLocaleString('en-IN') + ' Cr (scaled)\nYoY: +' + r.yoy + '%'
       );
-      return '<tr data-tip="' + tip + '"><td>' + r.s + '</td><td class="num">' + fypRounded.toLocaleString('en-IN') + '</td><td class="num up">+' + r.yoy + '%</td><td class="num">' + r.achv + '%</td><td class="num">' + r.ly + '%</td></tr>';
+      return '<tr tabindex="0" data-tip="' + tip + '"><td>' + r.s + '</td><td class="num">' + fypRounded.toLocaleString('en-IN') + '</td><td class="num up"><span class="sr-only">Year-on-year increase: </span>+' + r.yoy + '%</td><td class="num">' + r.achv + '%</td><td class="num">' + r.ly + '%</td></tr>';
     }).join('');
+
+    var live = document.getElementById('wf-results-live');
+    if (live) {
+      live.textContent =
+        'Dashboard updated. ' +
+        document.getElementById('ch').value +
+        ' channel, ' +
+        document.getElementById('rg').value +
+        '. Funnel: ' +
+        funnel +
+        '. New business policies ' +
+        nop.toLocaleString('en-IN') +
+        '. ATS ' +
+        document.getElementById('wf-kpi-ats').textContent +
+        '.';
+    }
 
     wireTips();
   }
@@ -1099,6 +1191,28 @@
     document.body.addEventListener('mouseover', tipShow);
     document.body.addEventListener('mousemove', tipMove);
     document.body.addEventListener('mouseout', tipHide);
+  }
+  function tipShowFocus(e) {
+    var el = e.target && e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    var t = el.getAttribute('data-tip');
+    if (!t || !String(t).trim()) return;
+    tipEl.innerHTML = t.replace(/\n/g, '<br/>');
+    tipEl.classList.add('is-visible');
+    tipEl.setAttribute('aria-hidden', 'false');
+    var r = el.getBoundingClientRect();
+    var left = Math.min(r.left + 14, window.innerWidth - 300);
+    var top = Math.min(r.bottom + 8, window.innerHeight - 120);
+    tipEl.style.left = Math.max(8, left) + 'px';
+    tipEl.style.top = Math.max(8, top) + 'px';
+  }
+  function tipHideFocus(e) {
+    var el = e.target && e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    var rt = e.relatedTarget;
+    if (rt && el.contains(rt)) return;
+    tipEl.classList.remove('is-visible');
+    tipEl.setAttribute('aria-hidden', 'true');
   }
   function tipShow(e) {
     var el = e.target.closest('[data-tip]');
@@ -1133,10 +1247,21 @@
         el.addEventListener('input', go);
       }
     });
+    var resetBtn = document.getElementById('wf-reset');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        document.getElementById('asof').value = DEFAULT_ASOF;
+        document.getElementById('ch').selectedIndex = 0;
+        document.getElementById('rg').selectedIndex = 0;
+        go();
+      });
+    }
   }
 
   function init() {
     wireFilters();
+    document.addEventListener('focusin', tipShowFocus, true);
+    document.addEventListener('focusout', tipHideFocus, true);
     refresh();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
